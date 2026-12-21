@@ -1,0 +1,32 @@
+# SLIM node, data plane only (A1). Taken from the upstream
+# config/base/server-config.yaml at tag slim-v3.4.6 and kept minimal.
+#
+# No controller block: the node logs "no controller configuration provided,
+# skipping controller startup" and runs the data plane alone.
+#
+# tls.insecure is true because every node is reachable only on the compose
+# network and pair traffic is already end-to-end encrypted by MLS, which is
+# set on the client side. Decision 5 (hosting) is open; when it closes, the
+# hosted deployment terminates TLS and this file gains a tls source block
+# in the shape of config/basic-auth/server-config.yaml.
+
+tracing:
+  log_level: info
+  display_thread_names: true
+  display_thread_ids: true
+
+runtime:
+  n_cores: 0
+  thread_name: "slim-data-plane"
+  drain_timeout: 10s
+
+services:
+  slim/0:
+    node_id: slim-server
+    default_gateway: auto
+    dataplane:
+      servers:
+        - endpoint: "0.0.0.0:46357"
+          tls:
+            insecure: true
+      clients: []

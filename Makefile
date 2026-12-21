@@ -4,7 +4,7 @@ BIN := $(VENV)/bin
 MIN_PY := 3.12
 LINT_PATHS := shared tools tests agents mcp_servers scripts
 
-.PHONY: install test contract gate1 acceptance lint up down reset clean venv-check
+.PHONY: install test test-slim contract gate1 acceptance lint up down reset clean venv-check slim-health
 
 # Every target below runs the venv interpreter, never whatever python3 happens
 # to be on PATH, so a developer cannot pass CI locally on the wrong Python.
@@ -20,6 +20,13 @@ install:
 
 test: venv-check
 	$(BIN)/python -m pytest -q tests/unit
+
+# Needs `make up` first: drives real SLIM nodes, one process per pair.
+test-slim: venv-check
+	$(BIN)/python -m pytest -q -m slim tests/integration
+
+slim-health: venv-check
+	$(BIN)/python scripts/slim_health.py
 
 contract: venv-check
 	$(BIN)/python tools/check_contract.py

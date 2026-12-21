@@ -5,6 +5,7 @@ Updated at the end of every phase. A lab is only green when a second person has 
 | Lab | Phase | Owner | Dev content | Participant content |
 | :-- | :-- | :-- | :-- | :-- |
 | (foundation) | 0 | Vasan | Written Dec 21 | n/a, no lab |
+| (slim fabric) | 2 | Engineer A | Written Dec 21 | n/a, cross-lab infrastructure |
 | lab1-coffeeagntcy | 1 | Engineer A | Not started | Not started |
 | lab2-oasf | 3 | Engineer B | Not started | Not started |
 | lab3-directory | 4 | Engineer A | Not started | Not started |

@@ -1,26 +1,89 @@
-# Placeholder. WP 2 (SLIM), WP 4 (Directory), WP 10 (Identity) and WP 15
-# (OTel collector) replace each service with its real config and ports.
-# Images are pinned by digest through .env, never by a floating tag.
+# Platform services. Images are pinned by digest, never by a floating tag.
+#
+# WP 2 (SLIM) is real below. WP 4 (Directory), WP 3 (OASF) and WP 15 (OTel
+# collector) are still placeholders and are only started when their image
+# variables are set in .env.
 
 name: agntcy-in-practice
 
+x-slim-node: &slim-node
+  # ghcr.io/agntcy/slim:3.4.6, digest read from the registry on Dec 21, 2026.
+  # Build date in the container log is 2026-10-20, matching release slim-v3.4.6.
+  image: ghcr.io/agntcy/slim@sha256:54fde7ce0ef8efa6a61fee47996e941e87acb4e62284e5d9c00eb761295619b7
+  command: ["/slim", "--config", "/config.yaml"]
+  volumes:
+    - ./slim/node-config.yaml:/config.yaml:ro
+  restart: unless-stopped
+  healthcheck:
+    # Liveness only. The image carries no shell, no curl and no nc, so the
+    # only thing runnable inside is the binary itself. This says the process
+    # answers; it does NOT say the data plane port is serving. For that use
+    # `python3 scripts/slim_health.py`, which connects from the host.
+    test: ["CMD", "/slim", "--version"]
+    interval: 10s
+    timeout: 5s
+    retries: 3
+    start_period: 5s
+
 services:
-  slim:
-    image: ${SLIM_IMAGE:?set SLIM_IMAGE in .env (WP 2)}
-    restart: unless-stopped
+  slim-pair01:
+    <<: *slim-node
+    container_name: slim-pair01
+    ports:
+      - "46357:46357"
+
+  slim-pair02:
+    <<: *slim-node
+    container_name: slim-pair02
+    ports:
+      - "46358:46357"
+
+  slim-pair03:
+    <<: *slim-node
+    container_name: slim-pair03
+    ports:
+      - "46359:46357"
+
+  slim-pair04:
+    <<: *slim-node
+    container_name: slim-pair04
+    ports:
+      - "46360:46357"
+
+  slim-pair05:
+    <<: *slim-node
+    container_name: slim-pair05
+    ports:
+      - "46361:46357"
+
+  slim-pair06:
+    <<: *slim-node
+    container_name: slim-pair06
+    ports:
+      - "46362:46357"
+
+  slim-pair07:  # spare
+    <<: *slim-node
+    container_name: slim-pair07
+    ports:
+      - "46363:46357"
 
   dir-peer1:
-    image: ${DIR_IMAGE:?set DIR_IMAGE in .env (WP 4)}
+    image: ${DIR_IMAGE:-unset-set-dir-image-in-env-wp4}
+    profiles: ["directory"]
     restart: unless-stopped
 
   dir-peer2:
-    image: ${DIR_IMAGE:?set DIR_IMAGE in .env (WP 4)}
+    image: ${DIR_IMAGE:-unset-set-dir-image-in-env-wp4}
+    profiles: ["directory"]
     restart: unless-stopped
 
   oasf-server:
-    image: ${OASF_SERVER_IMAGE:?set OASF_SERVER_IMAGE in .env (WP 3)}
+    image: ${OASF_SERVER_IMAGE:-unset-set-oasf-server-image-in-env-wp3}
+    profiles: ["oasf"]
     restart: unless-stopped
 
   otel-collector:
-    image: ${OTEL_COLLECTOR_IMAGE:?set OTEL_COLLECTOR_IMAGE in .env (WP 15)}
+    image: ${OTEL_COLLECTOR_IMAGE:-unset-set-otel-collector-image-in-env-wp15}
+    profiles: ["observability"]
     restart: unless-stopped

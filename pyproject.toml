@@ -6,17 +6,22 @@ requires-python = ">=3.12"
 dependencies = ["pyyaml>=6"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
-# Added by the owning WP once versions are pinned in versions.yaml:
-# agents = ["langgraph", "a2a-sdk", "ioa-observe-sdk", "slim-bindings"]
-# mcp = ["mcp", "httpx"]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+# agntcy-app-sdk 0.7.0 pins a2a-sdk==1.2.3, ioa-observe-sdk==1.1.0 and
+# slim-bindings==3.3.9. Do not add those separately; take them from the lock.
+agents = ["agntcy-app-sdk==0.7.0"]
+# mcp = ["mcp", "httpx"]  # WP 5
 
 [tool.setuptools.packages.find]
 where = ["shared"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["acceptance: lab done-when checks, run nightly against the shared environment"]
+markers = [
+    "acceptance: lab done-when checks, run nightly against the shared environment",
+    "slim: needs a running SLIM node; excluded from `make test`",
+]
+asyncio_mode = "auto"
 
 [tool.ruff]
 line-length = 120

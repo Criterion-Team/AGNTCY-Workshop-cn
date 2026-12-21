@@ -24,12 +24,16 @@ coffeeagntcy:
 
 slim:
   node_version: "3.4.6"            # confirmed release slim-v3.4.6, 2026-10-20
-  image: TBD                       # WP 2, pin by digest
+  image: ghcr.io/agntcy/slim
+  digest: "sha256:54fde7ce0ef8efa6a61fee47996e941e87acb4e62284e5d9c00eb761295619b7"
   bindings: "3.3.9"                # from the App SDK 0.7.0 lock, PyPI 2026-10-27
-  # Neither the slim release notes nor the slim-bindings page states a
-  # node-to-bindings compatibility matrix. Engineer A validates 3.4.6 against
-  # bindings 3.3.9 in Phase 2 and records the result here.
-  compatibility_validated: false
+  dataplane_port: 46357
+  # No published node-to-bindings compatibility matrix exists. Validated by
+  # running it: A2A 1.0 over SLIM with MLS and a per-pair shared secret,
+  # node 3.4.6 against bindings 3.3.9, on Dec 21, 2026. Evidence is the
+  # Phase 2 suite, `make test-slim`, 6 tests green.
+  compatibility_validated: true
+  validated_on: "2026-12-21"
 
 directory:
   version: "1.9.2"                 # confirmed latest release, 2026-11-25

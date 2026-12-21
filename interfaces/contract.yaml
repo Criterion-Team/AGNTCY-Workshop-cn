@@ -61,12 +61,28 @@ slim:
   namespace: netops
   # Per-pair isolation: each pair gets its own namespace suffix.
   per_pair_namespace: true      # resolves to criterion/netops-pair01/<agent>
-  instance_part: optional       # a fourth name part, for a second copy of an agent
+  # A routable name has three parts. SLIM splits on "/" with maxsplit 2, so a
+  # second copy of an agent rides in the local part as "<agent>-<instance>",
+  # not as a fourth part. Confirmed against app-sdk 0.7.0 and slim-v3.4.6.
+  instance_part: local_suffix
   # A1, A2: one node per pair, data plane only, no controller. Namespaces are
   # naming, not isolation, so the shared secret and MLS do the isolating.
   node_per_pair: true
   auth: shared_secret
   mls: required
+  # Confirmed against slim-v3.4.6 on Dec 21: the node config carries only
+  # basic or JWT auth per endpoint. The per-pair shared secret and MLS are
+  # client side, set on the App SDK transport. One node per pair is what
+  # keeps a pair's traffic off another pair's node.
+  dataplane_port: 46357
+  endpoint_format: "http://slim-{pair}:46357"
+  shared_secret_env_format: "SLIM_SHARED_SECRET_{PAIR}"
+  shared_secret_min_length: 32   # SLIM v0.7+ rejects shorter MLS secrets
+  # Endpoint resolution, most specific first: the per-pair env var, then the
+  # global one, then endpoint_format. The per-pair form is what lets all
+  # seven nodes be reached on one host, each on its own published port.
+  endpoint_env_format: "SLIM_ENDPOINT_{PAIR}"
+  endpoint_env: SLIM_ENDPOINT
 
 directory:
   peers: [dir-peer1, dir-peer2]
@@ -85,6 +101,17 @@ oasf:
   domain: TODO                  # e.g. networking / network operations class ID
 
 agents:
+  _echo:
+    wp: 2
+    # Transport template, never deployed to a pair and never discovered.
+    # Disabled, so TBAC denies it by name if anything ever tries to call it.
+    enabled: false
+    framework: none
+    role: Smallest possible A2A agent. Validates the SLIM fabric and is the template every agent copies.
+    oasf_skills: []
+    a2a_skills: [echo]
+    calls_agents: []
+    calls_tools: []
   supervisor:
     wp: 7
     framework: langgraph
