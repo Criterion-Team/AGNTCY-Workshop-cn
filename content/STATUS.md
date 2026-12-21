@@ -1,0 +1,17 @@
+# Content status
+
+Updated at the end of every phase. A lab is only green when a second person has followed the content on a clean environment.
+
+| Lab | Phase | Owner | Dev content | Participant content |
+| :-- | :-- | :-- | :-- | :-- |
+| (foundation) | 0 | Vasan | Written Dec 21 | n/a, no lab |
+| lab1-coffeeagntcy | 1 | Engineer A | Not started | Not started |
+| lab2-oasf | 3 | Engineer B | Not started | Not started |
+| lab3-directory | 4 | Engineer A | Not started | Not started |
+| lab4-agents-mcp | 5, 6 | Engineer B, Vasan | Not started | Not started |
+| lab5-identity-tbac | 7 | Vasan, Engineer B | Not started | Not started |
+| lab6-observability | 8 | Vasan, Engineers A and B | Not started | Not started |
+
+States: Not started, Draft, Written, Walked (a second person followed it on a clean environment).
+
+Phase 9 adds no lab content. It delivers provisioning, reset, the acceptance suite and the lab tags, which `dev/` content for each lab references.

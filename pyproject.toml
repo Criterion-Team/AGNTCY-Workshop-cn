@@ -1,0 +1,22 @@
+[project]
+name = "agntcy-in-practice"
+version = "0.1.0"
+description = "Lab code for the AGNTCY in Practice workshop"
+requires-python = ">=3.12"
+dependencies = ["pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+# Added by the owning WP once versions are pinned in versions.yaml:
+# agents = ["langgraph", "a2a-sdk", "ioa-observe-sdk", "slim-bindings"]
+# mcp = ["mcp", "httpx"]
+
+[tool.setuptools.packages.find]
+where = ["shared"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["acceptance: lab done-when checks, run nightly against the shared environment"]
+
+[tool.ruff]
+line-length = 120

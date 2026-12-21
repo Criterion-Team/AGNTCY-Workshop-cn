@@ -1,0 +1,47 @@
+PY ?= python3
+VENV ?= .venv
+BIN := $(VENV)/bin
+MIN_PY := 3.12
+LINT_PATHS := shared tools tests agents mcp_servers scripts
+
+.PHONY: install test contract gate1 acceptance lint up down reset clean venv-check
+
+# Every target below runs the venv interpreter, never whatever python3 happens
+# to be on PATH, so a developer cannot pass CI locally on the wrong Python.
+venv-check:
+	@test -x $(BIN)/python || { \
+	  echo "no venv at $(VENV). run: make install PY=python$(MIN_PY)" >&2; exit 1; }
+
+install:
+	@$(PY) -c 'import sys; raise SystemExit(0 if sys.version_info[:2] >= (3, 12) else 1)' || { \
+	  echo "need Python $(MIN_PY) or newer, got $$($(PY) -V 2>&1). run: make install PY=python$(MIN_PY)" >&2; exit 1; }
+	$(PY) -m venv $(VENV)
+	$(BIN)/pip install -q -e ".[dev]"
+
+test: venv-check
+	$(BIN)/python -m pytest -q tests/unit
+
+contract: venv-check
+	$(BIN)/python tools/check_contract.py
+
+gate1: venv-check
+	$(BIN)/python tools/check_contract.py --gate1
+
+acceptance: venv-check
+	$(BIN)/python -m pytest -q tests/acceptance
+
+lint: venv-check
+	$(BIN)/python -m ruff check $(LINT_PATHS)
+
+up:
+	docker compose -f platform/compose.yaml --env-file .env up -d
+
+down:
+	docker compose -f platform/compose.yaml --env-file .env down
+
+reset:
+	./scripts/reset_pair.sh $(PAIR)
+
+# Removes only this project's build artefacts, all under the repo.
+clean:
+	$(PY) -c "import pathlib,shutil; [shutil.rmtree(p, ignore_errors=True) for p in ['$(VENV)', '.pytest_cache', '.ruff_cache']]; [shutil.rmtree(d, ignore_errors=True) for d in pathlib.Path('.').rglob('__pycache__')]"

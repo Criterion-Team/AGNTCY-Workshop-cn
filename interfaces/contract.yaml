@@ -1,0 +1,239 @@
+# AGNTCY in Practice: interface contract (Gate 1)
+#
+# Single source of truth for every name and signature the labs share.
+# Code, OASF records, A2A cards, TBAC policy files and Splunk searches
+# read from or are checked against this file.
+#
+# Changes after Gate 1 (Dec 21) need Vasan's approval in the PR.
+# Run `make contract` before merging; `make gate1` must pass to close Gate 1.
+
+contract_version: "1.0.0-rc2"
+frozen: false            # set to true when Gate 1 closes (end of Phase 3)
+
+# Open decisions from the engineering plan. `make gate1` fails while any
+# entry here is unresolved. Move the answer into the field it affects,
+# then delete the entry.
+# Resolved in Phase 0 on the build plan defaults: 1 (placeholders kept),
+# 2 (6 pairs + 1 spare), 3 (ADK stays stretch, agents.adk_stretch.enabled: false),
+# 4 (build live Splunk, trace set is the fallback, DefenseClaw recorded),
+# 6 (Task-Based Access Control), 7 (A2A 1.0), 11 (stretch section below).
+decisions_pending:
+  - id: 5
+    topic: Hosting platform for the lab portal and per-pair environments
+    blocks: Phase 2 deployment; build and test locally with compose until decided
+  - id: 8
+    topic: Second framework for the Troubleshooting and Compliance agents
+    blocks: Phase 6; pick with Engineer B on Jan 5
+  - id: 9
+    topic: LLM provider, model and per-pair keys
+    blocks: Phase 6 load numbers
+  - id: 10
+    topic: Splunk product (Enterprise HEC or Observability Cloud APM)
+    blocks: Phase 8 export config
+
+owners:
+  vasan: [7, 9, 10, 11, 14, 19, 20]
+  engineer_a: [1, 2, 4, 13, 15, 18, 21]
+  engineer_b: [3, 5, 6, 8, 12, 16, 17]
+
+protocols:
+  a2a_version: "1.0"            # DECISION 7 closed: A2A 1.0, not wire-compatible with 0.3
+  mcp_transport: streamable-http
+  agent_transport: slim
+
+environment:
+  python: "3.12"
+  pairs: 6                      # DECISION 2 closed: 6 pairs plus 1 spare
+  spare_pairs: 1
+  pair_id_format: "pair{n:02d}" # pair01 .. pair07
+
+# DECISION 11 closed: stretch items are built only after every Gate 2 item
+# for their phase is green. Nothing below is on the critical path.
+stretch:
+  adk_agent: {enabled: false, phase: 6}
+  shadi: {enabled: false, phase: 7}
+  mce: {enabled: false, phase: 8}
+  ndfc_ftd_datasets: {enabled: false, phase: 8}
+
+slim:
+  # SLIM names are hierarchical: org/namespace/agent[/instance]
+  org: criterion
+  namespace: netops
+  # Per-pair isolation: each pair gets its own namespace suffix.
+  per_pair_namespace: true      # resolves to criterion/netops-pair01/<agent>
+  instance_part: optional       # a fourth name part, for a second copy of an agent
+  # A1, A2: one node per pair, data plane only, no controller. Namespaces are
+  # naming, not isolation, so the shared secret and MLS do the isolating.
+  node_per_pair: true
+  auth: shared_secret
+  mls: required
+
+directory:
+  peers: [dir-peer1, dir-peer2]
+  publish_peer: dir-peer1       # Lab 3 publishes here
+  search_peer: dir-peer2        # Lab 3 must find the record from here
+  # A3: Directory search has no tenant filter, so every record carries the
+  # pair annotation and the caller filters after pulling by CID.
+  pair_annotation: pair_id
+  signing: required
+  fallback: static_registry
+
+oasf:
+  schema_version: "1.1.0"
+  # Skill and domain IDs must come from the OASF 1.1.0 taxonomy and pass
+  # dirctl validation (WP 3). "TODO" blocks Gate 1.
+  domain: TODO                  # e.g. networking / network operations class ID
+
+agents:
+  supervisor:
+    wp: 7
+    framework: langgraph
+    role: Answers the learner question, finds agents by skill, delegates over A2A
+    oasf_skills: [TODO]
+    a2a_skills: [route_question, summarize_findings]
+    calls_agents: [inventory, troubleshooting, compliance, remediation]
+    calls_tools: []
+  inventory:
+    wp: 6
+    framework: langgraph
+    role: Reads SD-WAN device, control and BFD state through the read-only MCP server
+    oasf_skills: [TODO]
+    a2a_skills: [get_site_health]
+    calls_agents: []
+    calls_tools: [sdwan_inventory.get_devices, sdwan_inventory.get_control_connections, sdwan_inventory.get_bfd_sessions]
+  troubleshooting:
+    wp: 8
+    framework: second_framework   # DECISION in WP 8 (must differ from LangGraph)
+    role: Correlates inventory data into a likely cause
+    oasf_skills: [TODO]
+    a2a_skills: [diagnose_site]
+    calls_agents: []
+    calls_tools: []
+  compliance:
+    wp: 8
+    framework: second_framework
+    role: Checks findings against the site policy baseline
+    oasf_skills: [TODO]
+    a2a_skills: [check_policy]
+    calls_agents: []
+    calls_tools: []
+  remediation:
+    wp: 12
+    framework: langgraph
+    role: Proposes a fix and stages it for human approval; never applies changes
+    oasf_skills: [TODO]
+    a2a_skills: [propose_fix]
+    calls_agents: []
+    calls_tools: [change_staging.stage_change]
+  adk_stretch:
+    wp: 9
+    enabled: false                # DECISION 3 closed: stretch, after Gate 2 items
+    framework: google_adk
+    role: Stretch agent called from the Supervisor over A2A
+    oasf_skills: [TODO]
+    a2a_skills: [TODO]
+    calls_agents: []
+    calls_tools: []
+
+mcp_servers:
+  sdwan_inventory:
+    wp: 5
+    access: read_only             # holds a vManage read-only account only
+    credentials_env: [VMANAGE_HOST, VMANAGE_USER, VMANAGE_PASSWORD]
+    # A4: labs run in fault so "why is the branch slow" has a slow branch,
+    # per pair, every run, with no SD-WAN write anywhere.
+    modes: [live, replay, fault]
+    default_mode: fault
+    tools:
+      get_devices:
+        params: {}
+        returns: "list[{system_ip, host_name, site_id, device_type, reachability, version}]"
+        vmanage: GET /dataservice/device
+      get_control_connections:
+        params: {system_ip: str}
+        returns: "list[{peer_type, peer_system_ip, state, uptime}]"
+        vmanage: GET /dataservice/device/control/connections?deviceId={system_ip}
+      get_bfd_sessions:
+        params: {system_ip: str}
+        returns: "list[{dst_ip, color, state, uptime, transitions}]"
+        vmanage: GET /dataservice/device/bfd/sessions?deviceId={system_ip}
+  change_staging:
+    wp: 12
+    access: stage_only            # no SD-WAN write path exists in code
+    credentials_env: []
+    tools:
+      stage_change:
+        params: {request_id: str, site_ids: "list[str]", summary: str, diff: str, rollback: str}
+        returns: "{request_id, status: staged, created_at}"
+        idempotent_on: request_id
+
+# A6: approval is structural, not a flag. Approve and reject are a separate CLI
+# with its own credential. No MCP server exposes them, so no agent can reach them.
+approval_cli:
+  path: scripts/approve_change.py
+  wp: 12
+  credential_env: APPROVER_TOKEN
+  writes_sdwan: false             # records an audit entry only
+  operations:
+    approve_change:
+      params: {request_id: str, approver: str}
+      returns: "{request_id, status: approved, audit_id}"
+    reject_change:
+      params: {request_id: str, approver: str, reason: str}
+      returns: "{request_id, status: rejected, audit_id}"
+
+policy:
+  tbac_name: Task-Based Access Control   # DECISION 6 closed: AGNTCY's term
+  default: deny
+  # Who may call what. Anything not listed is denied. Safety tests assert
+  # inventory -> change_staging.stage_change is denied.
+  allow:
+    # agent:adk_stretch is not granted: the agent is disabled (decision 3).
+    # WP 9 adds the call and the grant in the same PR if it is built.
+    supervisor: [agent:inventory, agent:troubleshooting, agent:compliance, agent:remediation]
+    inventory: [tool:sdwan_inventory.get_devices, tool:sdwan_inventory.get_control_connections, tool:sdwan_inventory.get_bfd_sessions]
+    remediation: [tool:change_staging.stage_change]
+
+observability:
+  sdk_package: ioa-observe-sdk
+  sdk_import: ioa_observe.sdk
+  # W3C traceparent in A2A metadata (A7); pair_id and lab_id ride as baggage.
+  propagation: w3c_traceparent
+  # Carried in A2A message metadata so one trace_id spans the whole run.
+  trace_fields: [trace_id, session_id, pair_id, lab_id, agent_name, tool_name, request_id]
+  # A8: match by key pattern and by value pattern, in code and again in the
+  # OTel collector. Exact key matching misses set-cookie and LLM_API_KEY.
+  # Key patterns are glob, matched case-insensitively against flattened
+  # OTel attribute keys such as http.request.header.authorization.
+  redact_key_patterns:
+    - "*authorization*"
+    - "*cookie*"
+    - "*token*"
+    - "*password*"
+    - "*secret*"
+    - "*api_key*"
+  # Value patterns are substrings, matched case-insensitively.
+  redact_value_patterns:
+    - "Bearer "
+    - "JSESSIONID="
+
+splunk:
+  # DECISION 4 closed: build live ingestion; the instructor trace set is the
+  # fallback; DefenseClaw is shown as a recorded scan.
+  ingestion: live
+  trace_set_fallback: true
+  defenseclaw: recorded_scan
+  indexes:
+    agentops: OTel traces and metrics from agents and MCP servers
+    sdwan: SD-WAN events for the lab edges
+  sourcetypes:
+    agentops: otel:trace
+    sdwan: cisco:sdwan:event
+
+labs:
+  lab1: {name: Run coffeeAGNTCY, mode: hands-on}
+  lab2: {name: Read and write OASF records, mode: hands-on}
+  lab3: {name: Publish and search across Directory peers, mode: hands-on}
+  lab4: {name: Agents and MCP over SLIM, mode: hands-on}
+  lab5: {name: Identity badges, TBAC and approval, mode: guided}
+  lab6: {name: Trace, inject and restore, mode: hands-on}
