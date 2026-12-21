@@ -20,7 +20,25 @@ app_sdk:
 
 coffeeagntcy:
   repo: https://github.com/agntcy/coffeeAgntcy
-  commit: TBD                      # WP 1, Engineer A
+  tag: "0.5.1"                     # latest release as of Dec 21, 2026
+  commit: "aa008ee13ea33210711fa3b7f27775bcdc5d5a3a"
+  # App images ship as :latest upstream. Digests read from ghcr.io on
+  # Dec 21, 2026 while that tag pointed at the 0.5.1 build.
+  images:
+    corto_farm: "sha256:7339f8940bdd7ee7fc8116e0378999d85f1a582af25806d476795b3094b0b906"
+    corto_exchange: "sha256:9e0d6c7daa8c8b879ce87308cfa58a75c99592edcdbebf173fcf6733c6a755fb"
+    corto_ui: "sha256:b03022cd9cd6c6195f5146b87397cb329cae965afce8dc9b02f6fd2d37837b8c"
+  # What coffeeAGNTCY 0.5.1 itself pins. Every line is behind our pins; see
+  # docs/coffeeagntcy-notes.md for what that means per lab.
+  upstream_pins:
+    app_sdk: "0.6.1"               # we use 0.7.0
+    a2a_sdk: "1.1.0 (corto), 1.2.3 (lungo)"   # we use 1.2.3
+    a2a_protocol: "0.3.0"          # in the farm OASF card_data; we use 1.0
+    slim_node: "2.2.0"             # we use 3.4.6, a major version ahead
+    slim_bindings: "2.2.0"         # we use 3.3.9
+    agntcy_dir: "1.8.1"            # we use 1.9.2
+    dir_apiserver: "v1.8.0"        # we use v1.9.2
+    ioa_observe_sdk: "1.0.49"      # we use 1.1.0
 
 slim:
   node_version: "3.4.6"            # confirmed release slim-v3.4.6, 2026-10-20

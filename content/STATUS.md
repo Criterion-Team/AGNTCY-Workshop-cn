@@ -6,7 +6,7 @@ Updated at the end of every phase. A lab is only green when a second person has 
 | :-- | :-- | :-- | :-- | :-- |
 | (foundation) | 0 | Vasan | Written Dec 21 | n/a, no lab |
 | (slim fabric) | 2 | Engineer A | Written Dec 21 | n/a, cross-lab infrastructure |
-| lab1-coffeeagntcy | 1 | Engineer A | Not started | Not started |
+| lab1-coffeeagntcy | 1 | Engineer A | Written Dec 21 | Written Dec 21 |
 | lab2-oasf | 3 | Engineer B | Not started | Not started |
 | lab3-directory | 4 | Engineer A | Not started | Not started |
 | lab4-agents-mcp | 5, 6 | Engineer B, Vasan | Not started | Not started |
@@ -14,5 +14,11 @@ Updated at the end of every phase. A lab is only green when a second person has 
 | lab6-observability | 8 | Vasan, Engineers A and B | Not started | Not started |
 
 States: Not started, Draft, Written, Walked (a second person followed it on a clean environment).
+
+## Blockers
+
+| Lab | Blocker | Effect |
+| :-- | :-- | :-- |
+| lab1-coffeeagntcy | Decision 9, LLM provider, is open | Content is complete and the stack is validated up to the LLM call. The prompt round trip is untested, so the exit check "under 10 minutes from clone" is not measured end to end. One key in one file closes it; no code change. |
 
 Phase 9 adds no lab content. It delivers provisioning, reset, the acceptance suite and the lab tags, which `dev/` content for each lab references.

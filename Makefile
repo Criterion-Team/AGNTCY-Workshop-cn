@@ -4,7 +4,8 @@ BIN := $(VENV)/bin
 MIN_PY := 3.12
 LINT_PATHS := shared tools tests agents mcp_servers scripts
 
-.PHONY: install test test-slim contract gate1 acceptance lint up down reset clean venv-check slim-health
+.PHONY: install test test-slim contract gate1 acceptance lint up down reset clean venv-check slim-health \
+        preflight coffee-fetch coffee-up coffee-down coffee-status coffee-clean
 
 # Every target below runs the venv interpreter, never whatever python3 happens
 # to be on PATH, so a developer cannot pass CI locally on the wrong Python.
@@ -27,6 +28,26 @@ test-slim: venv-check
 
 slim-health: venv-check
 	$(BIN)/python scripts/slim_health.py
+
+preflight: venv-check
+	$(BIN)/python scripts/preflight.py $(if $(PAIR),--pair $(PAIR),)
+
+# Lab 1, coffeeAGNTCY at the pinned commit. coffee-down undoes coffee-up;
+# coffee-clean undoes coffee-fetch.
+coffee-fetch: venv-check
+	$(BIN)/python scripts/coffeeagntcy.py fetch
+
+coffee-up: venv-check
+	$(BIN)/python scripts/coffeeagntcy.py up
+
+coffee-status: venv-check
+	$(BIN)/python scripts/coffeeagntcy.py status
+
+coffee-down: venv-check
+	$(BIN)/python scripts/coffeeagntcy.py down
+
+coffee-clean: venv-check
+	$(BIN)/python scripts/coffeeagntcy.py clean
 
 contract: venv-check
 	$(BIN)/python tools/check_contract.py

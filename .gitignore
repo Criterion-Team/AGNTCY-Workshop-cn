@@ -6,3 +6,6 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 traces/local/
+
+# coffeeAGNTCY checkout (WP 1), fetched at a pinned commit
+.coffeeagntcy/
