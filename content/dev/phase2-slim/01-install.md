@@ -37,7 +37,24 @@ The digest was read from the registry on Dec 21, 2026. The running container rep
 
    There is no default secret. A missing one is an error, not a fallback, because a single shared default would put every pair in one trust domain. The App SDK ships a public placeholder; the code refuses it by value.
 
-3. Start the fabric.
+3. Point each pair at its node's host port, in the same `.env`.
+
+   ```bash
+   .venv/bin/python - <<'EOF' >> .env
+   import sys; sys.path.insert(0, "shared")
+   from netops_common import slim
+   for key, value in slim.host_endpoint_env().items():
+       print(f"{key}={value}")
+   EOF
+   ```
+
+   The contract's default endpoint is `http://slim-pairNN:46357`, the node's name on the compose network. It resolves only from inside that network. Every agent in Phases 2 to 8 is built and run on the host, so without this step the transport cannot find its node.
+
+   Resolution is most specific first: `SLIM_ENDPOINT_PAIRNN`, then `SLIM_ENDPOINT`, then the contract format. Leave `SLIM_ENDPOINT` empty, or all seven pairs share one node and the isolation checks stop meaning anything.
+
+   Agents load `.env` themselves at startup, through `netops_common.env.load_env_file()`. A real environment variable always wins, so compose and CI stay in charge where they set one. Nothing has to be exported by hand, and two terminals cannot end up with different settings.
+
+4. Start the fabric.
 
    ```bash
    make up
@@ -75,6 +92,9 @@ The container healthcheck only runs `/slim --version`, because the image has no 
 | Symptom | Cause | Fix |
 | :-- | :-- | :-- |
 | `SLIM_SHARED_SECRET_PAIRNN is not set` | Step 2 skipped for that pair | Generate it. Never copy another pair's. |
+| `cannot resolve SLIM endpoint 'http://slim-pairNN:46357'` | Step 3 skipped. The compose name does not resolve from the host. | Run step 3. The message names the variable and the value. |
+| `nothing is answering on SLIM endpoint ...` | Nodes not started | `make up`, then `make slim-health` |
+| Agent prints `listening` then repeats `transient connect error, retrying ... dns error` | A build from before this check | The endpoint is wrong and SLIM retries it forever. Pull the current branch: `serve()` checks the endpoint before it claims to listen. |
 | `... is the App SDK's public placeholder secret` | The SDK demo value was used | It is in the published package, so it isolates nothing. Generate a real one. |
 | `... is N characters. SLIM needs at least 32` | Secret too short for MLS on SLIM v0.7+ | Regenerate with `token_urlsafe(32)` |
 | `A SLIM connection is already open in this process to X, but this transport asked for Y` | Two pairs in one process | Expected. See `02-build.md`: one process serves one pair. |

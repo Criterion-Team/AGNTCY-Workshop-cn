@@ -13,6 +13,8 @@ make slim-health # 7/7 nodes answering
 
 `.env` must hold a distinct secret for at least pair01 and pair02. The suite skips, rather than fails, if nodes are down or secrets are missing, so a red run always means a real defect.
 
+The suite sets the host endpoints for its own subprocesses through `slim.host_endpoint_env()` and drops any global `SLIM_ENDPOINT`, so it passes on a machine whose `.env` predates step 3 of the install, and a stray global endpoint cannot quietly point all seven pairs at one node.
+
 ## Procedure
 
 ```bash
@@ -55,6 +57,7 @@ A recording TCP proxy sits between the client and the node, so the captured byte
 | Symptom | Likely cause | Where to look |
 | :-- | :-- | :-- |
 | All tests skip | Nodes down or secrets missing | `make slim-health`, then `.env` |
+| `cannot resolve SLIM endpoint 'http://slim-pairNN:46357'` | Running an agent by hand without step 3 of the install. Not a suite failure. | The message names the variable to set. |
 | `echo server for pairNN exited early` | Bad secret, or node unreachable | The captured server output in the failure |
 | Cross-pair test fails on assertion 1 | pair02's node not running | `make up` |
 | Cross-pair test fails on assertion 2 or 3 | **Isolation is broken.** Stop and investigate. | Secrets identical across pairs? MLS disabled? |

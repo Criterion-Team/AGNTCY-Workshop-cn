@@ -20,7 +20,7 @@ import uuid
 
 from a2a.types import Message, Part, Role, SendMessageRequest
 from agntcy_app_sdk import AgntcyFactory, ClientConfig, SlimTransportConfig
-from netops_common import slim
+from netops_common import env, slim
 
 from .card import AGENT, echo_card
 
@@ -30,6 +30,7 @@ async def call(
     text: str,
     target_pair: str | None = None,
     timeout: float = 15.0,
+    check_endpoint: bool = True,
 ) -> str:
     """Send one message and return the reply text.
 
@@ -38,8 +39,12 @@ async def call(
     """
     target = target_pair or pair
 
-    # The caller's own identity on the fabric, with its own secret.
+    # The caller's own identity on the fabric, with its own secret. The
+    # endpoint is always the caller's node, never the target's: reaching
+    # another pair has to fail on the secret, not on the address.
     settings = slim.transport_kwargs(AGENT, pair, instance="cli")
+    if check_endpoint:
+        slim.check_endpoint(str(settings["endpoint"]), pair)
     config = ClientConfig(slim_config=SlimTransportConfig(**settings))
 
     factory = AgntcyFactory(f"netops-echo-client-{pair}")
@@ -72,6 +77,8 @@ def main() -> None:
     ap.add_argument("--target-pair", default=None, help="pairNN to call, defaults to --pair")
     ap.add_argument("--text", default="hello", help="text to echo")
     args = ap.parse_args()
+    # See the note in server.py: nothing but this loads .env.
+    env.load_env_file()
     print(asyncio.run(call(args.pair, args.text, args.target_pair)))
 
 
