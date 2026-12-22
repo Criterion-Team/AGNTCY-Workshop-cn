@@ -1,0 +1,37 @@
+# Overlay on coffeeAGNTCY's own Corto compose. Layered with:
+#   docker compose -f <checkout>/.../corto/docker-compose.yaml -f this up -d
+# which scripts/coffeeagntcy.py does for you.
+#
+# Two reasons this file exists.
+#
+# 1. coffeeAGNTCY ships its app images as :latest. A workshop that must run
+#    the same way on Jan 20 as it did in a dry run cannot use a moving tag.
+#    Digests below were read from ghcr.io on Dec 21, 2026 for tag 0.5.1.
+#
+# 2. Corto publishes its SLIM node on host port 46357, which is the same
+#    port our own pair01 node uses (platform/compose.yaml). Both cannot bind
+#    it. Corto's agents reach SLIM at slim:46357 on the compose network, so
+#    the host publish is only a developer convenience: we move it.
+
+services:
+  farm-server:
+    image: ghcr.io/agntcy/coffee-agntcy/corto-farm@sha256:7339f8940bdd7ee7fc8116e0378999d85f1a582af25806d476795b3094b0b906
+    pull_policy: always
+    build: !reset null
+
+  exchange-server:
+    image: ghcr.io/agntcy/coffee-agntcy/corto-exchange@sha256:9e0d6c7daa8c8b879ce87308cfa58a75c99592edcdbebf173fcf6733c6a755fb
+    pull_policy: always
+    build: !reset null
+
+  ui:
+    image: ghcr.io/agntcy/coffee-agntcy/corto-ui@sha256:b03022cd9cd6c6195f5146b87397cb329cae965afce8dc9b02f6fd2d37837b8c
+    pull_policy: always
+    build: !reset null
+
+  slim:
+    # Corto's SLIM is 2.2.0, a major version behind our 3.4.6. They are
+    # separate stacks on separate networks and never talk to each other.
+    # Moved off 46357 so Lab 1 and the pair nodes can run side by side.
+    ports: !override
+      - "46457:46357"

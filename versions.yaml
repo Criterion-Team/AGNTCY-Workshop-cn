@@ -1,0 +1,82 @@
+# Pinned versions. Phase 0 sets the version strings; Engineer A closes the
+# image digests before Gate 2. No changes after Gate 4 (Jan 18).
+#
+# Source of truth for the Python pins is the agntcy-app-sdk 0.7.0 lock, not
+# "latest on PyPI". Confirmed against release pages on Dec 21, 2026:
+#   agntcy-app-sdk 0.7.0 (PyPI, 2026-11-10) pins a2a-sdk==1.2.3,
+#   ioa-observe-sdk==1.1.0, slim-bindings==3.3.9.
+# Newer releases exist and are deliberately not used: a2a-sdk 1.4.1,
+# ioa-observe-sdk 1.1.3, slim node 3.6.1. Taking them would break the lock.
+
+python: "3.12"
+
+app_sdk:
+  package: agntcy-app-sdk
+  version: "0.7.0"               # confirmed PyPI 2026-11-10
+  lock_pins:                     # what 0.7.0 itself requires
+    a2a_sdk: "1.2.3"
+    ioa_observe_sdk: "1.1.0"
+    slim_bindings: "3.3.9"
+
+coffeeagntcy:
+  repo: https://github.com/agntcy/coffeeAgntcy
+  tag: "0.5.1"                     # latest release as of Dec 21, 2026
+  commit: "aa008ee13ea33210711fa3b7f27775bcdc5d5a3a"
+  # App images ship as :latest upstream. Digests read from ghcr.io on
+  # Dec 21, 2026 while that tag pointed at the 0.5.1 build.
+  images:
+    corto_farm: "sha256:7339f8940bdd7ee7fc8116e0378999d85f1a582af25806d476795b3094b0b906"
+    corto_exchange: "sha256:9e0d6c7daa8c8b879ce87308cfa58a75c99592edcdbebf173fcf6733c6a755fb"
+    corto_ui: "sha256:b03022cd9cd6c6195f5146b87397cb329cae965afce8dc9b02f6fd2d37837b8c"
+  # What coffeeAGNTCY 0.5.1 itself pins. Every line is behind our pins; see
+  # docs/coffeeagntcy-notes.md for what that means per lab.
+  upstream_pins:
+    app_sdk: "0.6.1"               # we use 0.7.0
+    a2a_sdk: "1.1.0 (corto), 1.2.3 (lungo)"   # we use 1.2.3
+    a2a_protocol: "0.3.0"          # in the farm OASF card_data; we use 1.0
+    slim_node: "2.2.0"             # we use 3.4.6, a major version ahead
+    slim_bindings: "2.2.0"         # we use 3.3.9
+    agntcy_dir: "1.8.1"            # we use 1.9.2
+    dir_apiserver: "v1.8.0"        # we use v1.9.2
+    ioa_observe_sdk: "1.0.49"      # we use 1.1.0
+
+slim:
+  node_version: "3.4.6"            # confirmed release slim-v3.4.6, 2026-10-20
+  image: ghcr.io/agntcy/slim
+  digest: "sha256:54fde7ce0ef8efa6a61fee47996e941e87acb4e62284e5d9c00eb761295619b7"
+  bindings: "3.3.9"                # from the App SDK 0.7.0 lock, PyPI 2026-10-27
+  dataplane_port: 46357
+  # No published node-to-bindings compatibility matrix exists. Validated by
+  # running it: A2A 1.0 over SLIM with MLS and a per-pair shared secret,
+  # node 3.4.6 against bindings 3.3.9, on Dec 21, 2026. Evidence is the
+  # Phase 2 suite, `make test-slim`, 6 tests green.
+  compatibility_validated: true
+  validated_on: "2026-12-21"
+
+directory:
+  version: "1.9.2"                 # confirmed latest release, 2026-11-25
+  image: TBD
+  dirctl: "1.9.2"
+
+oasf:
+  schema: "1.1.0"                  # WP 3
+  server_image: TBD
+
+identity:
+  version: TBD                     # WP 10, after the Jan 5 deployment spike
+
+observe_sdk:
+  package: ioa-observe-sdk
+  import: ioa_observe.sdk
+  version: "1.1.0"                 # from the App SDK 0.7.0 lock
+
+a2a:
+  protocol: "1.0"                  # decision 7 closed; must match interfaces/contract.yaml
+  sdk_package: a2a-sdk
+  sdk_version: "1.2.3"             # from the App SDK 0.7.0 lock
+
+otel_collector:
+  image: TBD                       # WP 15
+
+langgraph:
+  version: TBD                     # WP 7, pin with the first Supervisor PR
