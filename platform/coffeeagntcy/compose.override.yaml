@@ -8,25 +8,35 @@
 #    the same way on Jan 20 as it did in a dry run cannot use a moving tag.
 #    Digests below were read from ghcr.io on Dec 21, 2026 for tag 0.5.1.
 #
+#    pull_policy is "missing", not "always". A digest is immutable, so an
+#    always-pull can never fetch anything different: it only adds a registry
+#    round trip, which means `up` fails in a room with no route to ghcr.io.
+#    To fetch deliberately: scripts/coffeeagntcy.py up --pull.
+#
 # 2. Corto publishes its SLIM node on host port 46357, which is the same
 #    port our own pair01 node uses (platform/compose.yaml). Both cannot bind
 #    it. Corto's agents reach SLIM at slim:46357 on the compose network, so
 #    the host publish is only a developer convenience: we move it.
+#
+# Still to watch, for WP15. Corto also publishes 4317 and 4318 for its own
+# OTel collector, and 3001 for Grafana. Our collector will want 4317/4318
+# too, so whoever adds it must either move ours or run Lab 1 and Lab 6 at
+# different times. `make preflight` names whatever already holds a port.
 
 services:
   farm-server:
     image: ghcr.io/agntcy/coffee-agntcy/corto-farm@sha256:7339f8940bdd7ee7fc8116e0378999d85f1a582af25806d476795b3094b0b906
-    pull_policy: always
+    pull_policy: missing
     build: !reset null
 
   exchange-server:
     image: ghcr.io/agntcy/coffee-agntcy/corto-exchange@sha256:9e0d6c7daa8c8b879ce87308cfa58a75c99592edcdbebf173fcf6733c6a755fb
-    pull_policy: always
+    pull_policy: missing
     build: !reset null
 
   ui:
     image: ghcr.io/agntcy/coffee-agntcy/corto-ui@sha256:b03022cd9cd6c6195f5146b87397cb329cae965afce8dc9b02f6fd2d37837b8c
-    pull_policy: always
+    pull_policy: missing
     build: !reset null
 
   slim:

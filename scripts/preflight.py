@@ -150,7 +150,7 @@ def check_pair_node(r: Report, pair: str) -> None:
     except ValueError:
         r.line(FAIL, "pair", f"{pair!r} is not a pair id like pair03")
         return
-    port = v["slim"]["dataplane_port"] + n - 1
+    port = v["slim"]["dataplane_port"] + n - 1  # same arithmetic as netops_common.slim.host_port
     with socket.socket() as s:
         s.settimeout(3)
         answering = s.connect_ex(("127.0.0.1", port)) == 0

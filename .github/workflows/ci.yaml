@@ -2,6 +2,7 @@ name: ci
 
 # Actions are pinned by commit SHA, not by tag, so a moved tag cannot change
 # what runs. SHAs confirmed against the GitHub API on Dec 21, 2026.
+# gitleaks runs as a digest-pinned container, not as its action: see below.
 # Re-pin deliberately; no version changes after Gate 4 (Jan 18).
 
 on:
@@ -35,12 +36,28 @@ jobs:
       - name: No secrets committed
         run: |
           ! git ls-files | grep -E '(^|/)\.env$'
+      # The gitleaks ACTION is licence-gated for organisation-owned repos and
+      # fails with "missing gitleaks license" under Criterion-Team. The gitleaks
+      # CLI it wraps is MIT and has no such gate, so we run the CLI directly:
+      # one less dependency, no third-party licence key, and pinned by digest
+      # like every other image we use.
+      #
+      # `detect` was deprecated in v8.19.0; `git` is the current subcommand.
+      # --redact keeps any finding out of the public log. Exit code 1 means
+      # leaks were found, which fails the job.
       - name: Secret scan
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # GITLEAKS_LICENSE is required only for organisation-owned repos.
-          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+        run: |
+          docker run --rm -v "$PWD:/repo" \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --redact --exit-code 1 \
+            --report-format sarif --report-path /repo/gitleaks-report.sarif
+      - name: Upload secret scan report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.sarif
+          if-no-files-found: ignore
 
   # The acceptance suite is the lab done-when check. It runs nightly from
   # Jan 11 against the shared environment; until then its stubs skip.

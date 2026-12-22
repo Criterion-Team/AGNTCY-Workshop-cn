@@ -147,6 +147,15 @@ def structural_errors(c: dict[str, Any], versions: dict[str, Any] | None = None)
     expected_labs = {f"lab{i}" for i in range(1, 7)}
     if set(c["labs"]) != expected_labs:
         errs.append(f"labs must be exactly {sorted(expected_labs)}")
+    # A lab carries name and mode, nothing else. An unquoted comma inside a
+    # YAML flow mapping turns the rest of the name into a null key and
+    # truncates the name, which then reaches participant content.
+    for lab, spec in sorted(c["labs"].items()):
+        stray = sorted(set(spec) - {"name", "mode"})
+        if stray:
+            errs.append(f"lab {lab} has stray key(s) {stray}: quote the name if it contains a comma")
+        if not str(spec.get("name", "")).strip():
+            errs.append(f"lab {lab} has an empty name")
     return errs
 
 

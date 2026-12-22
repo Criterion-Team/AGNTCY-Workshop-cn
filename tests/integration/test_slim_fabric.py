@@ -28,6 +28,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+from netops_common import env as netops_env
 from netops_common import slim
 
 pytestmark = pytest.mark.slim
@@ -44,34 +45,24 @@ REFUSAL_TIMEOUT = 25
 # --------------------------------------------------------------------------
 
 
-def host_port(pair: str) -> int:
-    """Published port for this pair's node, matching platform/compose.yaml."""
-    from netops_common.contract import load_contract
-
-    base = load_contract()["slim"]["dataplane_port"]
-    return base + int(pair.removeprefix("pair")) - 1
+host_port = slim.host_port
 
 
 def _dotenv() -> dict[str, str]:
-    env_file = ROOT / ".env"
-    values: dict[str, str] = {}
-    if env_file.exists():
-        for line in env_file.read_text().splitlines():
-            if "=" in line and not line.strip().startswith("#"):
-                key, _, value = line.partition("=")
-                if value:
-                    values[key.strip()] = value.strip()
-    return values
+    return netops_env.parse_env_file(ROOT / ".env")
 
 
 def child_env(**overrides: str) -> dict[str, str]:
-    """Environment for an agent process: real secrets, host endpoints."""
+    """Environment for an agent process: real secrets, host endpoints.
+
+    The endpoints are set here rather than left to ``.env`` so the suite
+    passes on a machine whose ``.env`` predates the host-endpoint block, and
+    so a stray global ``SLIM_ENDPOINT`` cannot point every pair at one node.
+    """
     env = dict(os.environ)
-    env.update(_dotenv())
+    env.update({k: v for k, v in _dotenv().items() if v})
     env.pop("SLIM_ENDPOINT", None)
-    for n in range(1, 8):
-        pair = f"pair{n:02d}"
-        env[slim.endpoint_env_name(pair)] = f"http://127.0.0.1:{host_port(pair)}"
+    env.update(slim.host_endpoint_env())
     env["PYTHONPATH"] = f"{ROOT}:{ROOT / 'shared'}"
     env.update(overrides)
     return env

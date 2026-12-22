@@ -59,3 +59,26 @@ def test_live_contract_has_no_approval_tools_on_mcp(contract):
     tools = contract["mcp_servers"]["change_staging"]["tools"]
     assert "approve_change" not in tools
     assert "reject_change" not in tools
+
+
+def test_a_lab_with_a_stray_key_is_rejected(contract, versions):
+    """An unquoted comma in a YAML flow mapping silently becomes a null key
+    and truncates the name: {name: Trace, inject and restore, mode: hands-on}
+    parses as name 'Trace' plus a key 'inject and restore'. The checker must
+    catch that, because the truncated name reaches participant content."""
+    contract["labs"]["lab6"] = {"name": "Trace", "inject and restore": None, "mode": "hands-on"}
+    errs = structural_errors(contract, versions)
+    assert any("lab6" in e and "key" in e.lower() for e in errs)
+
+
+def test_a_lab_with_an_empty_name_is_rejected(contract, versions):
+    contract["labs"]["lab3"] = {"name": "", "mode": "hands-on"}
+    errs = structural_errors(contract, versions)
+    assert any("lab3" in e for e in errs)
+
+
+def test_live_contract_lab_names_are_intact(contract):
+    """Guards the real values, not just the shape."""
+    for lab, spec in contract["labs"].items():
+        assert set(spec) == {"name", "mode"}, f"{lab} has stray keys: {sorted(set(spec))}"
+        assert spec["name"].strip(), f"{lab} has an empty name"

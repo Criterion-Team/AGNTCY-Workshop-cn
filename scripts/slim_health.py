@@ -23,33 +23,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
 
-from netops_common.contract import load_contract
-from netops_common.naming import pair_id
+from netops_common import slim
 
 CONNECT_TIMEOUT = 2.0
 
 
-def all_pairs() -> list[str]:
-    c = load_contract()
-    total = c["environment"]["pairs"] + c["environment"]["spare_pairs"]
-    return [pair_id(n) for n in range(1, total + 1)]
-
-
-def host_port(pair: str) -> tuple[str, int]:
-    """Where the host reaches this pair's node.
-
-    Inside the compose network every node listens on its own hostname at the
-    contract port. From the host each is published on a distinct port, in
-    pair order, so six pairs plus the spare can share one machine.
-    """
-    c = load_contract()
-    base = c["slim"]["dataplane_port"]
-    index = int(pair.removeprefix("pair")) - 1
-    return "127.0.0.1", base + index
-
-
 def check(pair: str) -> dict[str, object]:
-    host, port = host_port(pair)
+    """Connect to where the host reaches this pair's node.
+
+    The port arithmetic lives in ``netops_common.slim`` so this script, the
+    agents and the integration tests cannot disagree about it.
+    """
+    host, port = "127.0.0.1", slim.host_port(pair)
     try:
         with socket.create_connection((host, port), timeout=CONNECT_TIMEOUT):
             return {"pair": pair, "endpoint": f"{host}:{port}", "ok": True, "error": None}
@@ -63,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="emit JSON")
     args = ap.parse_args(argv)
 
-    pairs = [args.pair] if args.pair else all_pairs()
+    pairs = [args.pair] if args.pair else slim.all_pairs()
     results = [check(p) for p in pairs]
 
     if args.json:
