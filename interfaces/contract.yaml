@@ -262,5 +262,5 @@ labs:
   lab2: {name: Read and write OASF records, mode: hands-on}
   lab3: {name: Publish and search across Directory peers, mode: hands-on}
   lab4: {name: Agents and MCP over SLIM, mode: hands-on}
-  lab5: {name: Identity badges, TBAC and approval, mode: guided}
-  lab6: {name: Trace, inject and restore, mode: hands-on}
+  lab5: {name: "Identity badges, TBAC and approval", mode: guided}
+  lab6: {name: "Trace, inject and restore", mode: hands-on}
