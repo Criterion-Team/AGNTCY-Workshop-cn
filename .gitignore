@@ -9,3 +9,6 @@ traces/local/
 
 # coffeeAGNTCY checkout (WP 1), fetched at a pinned commit
 .coffeeagntcy/
+
+# gitleaks report, written by the CI secret scan
+gitleaks-report.sarif
